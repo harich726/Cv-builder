@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live CV Builder</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --bg-app: #f3f4f6;
+            --bg-panel: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --radius: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        body { margin: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg-app); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* --- Header / Toolbar --- */
+        header {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .brand { font-weight: 700; font-size: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+        .controls { display: flex; gap: 1rem; align-items: center; }
+        
+        .template-selector {
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: var(--bg-app); }
+        
+        /* --- Main Layout --- */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* --- Editor Panel --- */
+        .editor-panel {
+            width: 450px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .form-section h3 { margin-top: 0; border-bottom: 2px solid var(--bg-app); padding-bottom: 0.5rem; margin-bottom: 1rem; font-size: 1.1rem; color: var(--text-main); }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--primary); }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+
+        .dynamic-list { display: flex; flex-direction: column; gap: 1rem; }
+        .dynamic-item { background: var(--bg-app); padding: 1rem; border-radius: var(--radius); position: relative; border: 1px solid var(--border); }
+        .btn-remove {
+            position: absolute; top: 0.5rem; right: 0.5rem;
+            background: #ef4444; color: white; border: none;
+            width: 24px; height: 24px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+        }
+        .btn-add { width: 100%; justify-content: center; border-style: dashed; }
+
+        /* --- Preview Panel --- */
+        .preview-panel {
+            flex: 1;
+            background: #525659; /* Standard PDF viewer background */
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        #cv-preview {
+            background: white;
+            width: 210mm; /* A4 Width */
+            min-height: 297mm; /* A4 Height */
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            color: #333;
+            position: relative;
+            /* Default scaling handled by browser for preview, fixed for print */
+        }
+
+        /* --- Template Styles --- */
+
+        /* Template 1: Modern Split */
+        .t-modern {
+            display: grid;
+            grid-template-columns: 35% 65%;
+            height: 100%;
+        }
+        .t-modern .sidebar { background: #2d3748; color: white; padding: 2rem; height: 100%; }
+        .t-modern .main { padding: 2.5rem; }
+        .t-modern .name { font-size: 2rem; font-weight: 800; line-height: 1.1; margin-bottom: 0.5rem; }
+        .t-modern .title { font-size: 1.1rem; opacity: 0.8; margin-bottom: 2rem; letter-spacing: 1px; text-transform: uppercase; }
+        .t-modern h4 { font-size: 0.9rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 0.5rem; margin-top: 2rem; }
+        .t-modern .contact-item { margin-bottom: 0.8rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
+        .t-modern .main-header { border-bottom: 2px solid #2d3748; padding-bottom: 1.5rem; margin-bottom: 2rem; }
+        .t-modern .main h2 { color: #2d3748; font-size: 1.5rem; text-transform: uppercase; margin-bottom: 1.5rem; letter-spacing: 1px; }
+        .t-modern .job-item, .t-modern .edu-item { margin-bottom: 1.5rem; }
+        .t-modern .job-title { font-weight: 700; font-size: 1.1rem; }
+        .t-modern .job-company { font-weight: 600; color: #4a5568; }
+        .t-modern .job-date { font-size: 0.85rem; color: #718096; margin-bottom: 0.5rem; }
+
+        /* Template 2: Classic Serif */
+        .t-classic {
+            font-family: 'Georgia', serif;
+            color: #000;
+            padding: 3rem;
+        }
+        .t-classic .header { text-align: center; margin-bottom: 3rem; }
+        .t-classic .name { font-size: 2.5rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .t-classic .contact-line { display: flex; justify-content: center; gap: 1rem; font-size: 0.9rem; color: #444; }
+        .t-classic .section { margin-bottom: 2rem; }
+        .t-classic h2 {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .t-classic .item { margin-bottom: 1.5rem; }
+        .t-classic .item-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 0.3rem; }
+        .t-classic .sub-header { font-style: italic; color: #555; margin-bottom: 0.5rem; }
+        .t-classic ul { padding-left: 1.2rem; margin: 0; }
+        .t-classic li { margin-bottom: 0.3rem; }
+
+        /* Template 3: Creative Bold */
+        .t-creative {
+            display: block;
+            position: relative;
+        }
+        .t-creative .hero {
+            background: #ec4899;
+            color: white;
+            padding: 3rem;
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+        }
+        .t-creative .name { font-size: 3rem; font-weight: 900; line-height: 1; text-transform: uppercase; }
+        .t-creative .title { font-size: 1.5rem; font-weight: 300; margin-top: 0.5rem; }
+        .t-creative .content { padding: 2rem 3rem; }
+        .t-creative h2 {
+            color: #ec4899;
+            font-size: 1.4rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .t-creative h2::after { content: ''; flex: 1; height: 2px; background: #e5e7eb; }
+        .t-creative .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+        .t-creative .job-item { margin-bottom: 1rem; border-left: 3px solid #ec4899; padding-left: 1rem; }
+        .t-creative .job-title { font-weight: 700; font-size: 1.1rem; color: #111; }
+        .t-creative .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+        .t-creative .tag { background: #fce7f3; color: #be185d; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 1rem;
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        /* --- Print Styles --- */
+        @media print {
+            body { height: auto; overflow: visible; background: white; }
+            header, .editor-panel, #toast { display: none !important; }
+            .main-container { display: block; }
+            .preview-panel { display: block; padding: 0; background: white; overflow: visible; }
+            #cv-preview {
+                box-shadow: none;
+                width: 100%;
+                min-height: auto;
+                margin: 0;
+                page-break-after: avoid;
+            }
+            @page { margin: 0; size: auto; }
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; overflow: visible; }
+            .editor-panel { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+            .preview-panel { height: auto; min-height: 50vh; }
+            #cv-preview { width: 100%; transform: scale(1); transform-origin: top center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            CV Builder
+        </div>
+        <div class="controls">
+            <select id="templateSelect" class="template-selector">
+                <option value="modern">Modern Split</option>
+                <option value="classic">Classic Serif</option>
+                <option value="creative">Creative Bold</option>
+            </select>
+            <button class="btn btn-primary" onclick="printCV()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Print / PDF
+            </button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Editor -->
+        <aside class="editor-panel" id="editorForm">
+            <!-- Personal Info -->
+            <div class="form-section">
+                <h3>Personal Details</h3>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" placeholder="John Doe" oninput="updateData()">
+                </div>
+                <div class="form-group">
+                    <label>Job Title</label>
+                    <input type="text" id="jobTitle" placeholder="Software Engineer" oninput="updateData()">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="john@example.com" oninput="updateData()">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" id="phone" placeholder="+1 234 567 890" oninput="updateData()">
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" id="location" placeholder="New York, USA" oninput="updateData()">
+                </div>
+                <div class="form-group">
+                    <label>Professional Summary</label>
+                    <textarea id="summary" placeholder="Briefly describe your career..." oninput="updateData()"></textarea>
+                </div>
+            </div>
+
+            <!-- Experience -->
+            <div class="form-section">
+                <h3>Work Experience</h3>
+                <div id="experienceList" class="dynamic-list"></div>
+                <button class="btn btn-outline btn-add" onclick="addExperience()">+ Add Job</button>
+            </div>
+
+            <!-- Education -->
+            <div class="form-section">
+                <h3>Education</h3>
+                <div id="educationList" class="dynamic-list"></div>
+                <button class="btn btn-outline btn-add" onclick="addEducation()">+ Add Education</button>
+            </div>
+
+            <!-- Skills -->
+            <div class="form-section">
+                <h3>Skills</h3>
+                <div class="form-group">
+                    <label>Skills (comma separated)</label>
+                    <textarea id="skills" placeholder="HTML, CSS, JavaScript, Leadership..." oninput="updateData()"></textarea>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Preview -->
+        <main class="preview-panel">
+            <div id="cv-preview">
+                <!-- Content injected via JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast">Generating Preview...</div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            personal: {
+                fullName: 'Alex Morgan',
+                jobTitle: 'Senior Product Designer',
+                email: 'alex.morgan@design.com',
+                phone: '+1 (555) 019-2834',
+                location: 'San Francisco, CA',
+                summary: 'Creative and detail-oriented Product Designer with over 6 years of experience in building user-centric digital products. Proficient in UI/UX design, prototyping, and design systems.'
+            },
+            experience: [
+                {
+                    id: 1,
+                    role: 'Senior UI/UX Designer',
+                    company: 'TechFlow Solutions',
+                    date: '2021 - Present',
+                    desc: 'Led the redesign of the core SaaS platform resulting in a 20% increase in user engagement. Managed a team of 4 junior designers and established a comprehensive design system.'
+                },
+                {
+                    id: 2,
+                    role: 'Product Designer',
+                    company: 'Creative Pulse Agency',
+                    date: '2018 - 2021',
+                    desc: 'Collaborated with cross-functional teams to deliver web and mobile applications for fintech clients. Conducted user research and usability testing to inform design decisions.'
+                }
+            ],
+            education: [
+                {
+                    id: 1,
+                    degree: 'B.A. Graphic Design',
+                    school: 'California College of the Arts',
+                    date: '2014 - 2018',
+                    desc: 'Graduated with Honors. Specialized in Human-Computer Interaction.'
+                }
+            ],
+            skills: 'Figma, Adobe XD, HTML/CSS, Prototyping, User Research, Agile, Leadership'
+        };
+
+        let currentTemplate = 'modern';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Pre-fill form inputs with state data
+            document.getElementById('fullName').value = state.personal.fullName;
+            document.getElementById('jobTitle').value = state.personal.jobTitle;
+            document.getElementById('email').value = state.personal.email;
+            document.getElementById('phone').value = state.personal.phone;
+            document.getElementById('location').value = state.personal.location;
+            document.getElementById('summary').value = state.personal.summary;
+            document.getElementById('skills').value = state.skills;
+
+            renderDynamicLists();
+            renderPreview();
+
+            // Template Listener
+            document.getElementById('templateSelect').addEventListener('change', (e) => {
+                currentTemplate = e.target.value;
+                renderPreview();
+            });
+        });
+
+        // --- Data Handling ---
+        function updateData() {
+            // Update Personal Info State
+            state.personal.fullName = document.getElementById('fullName').value;
+            state.personal.jobTitle = document.getElementById('jobTitle').value;
+            state.personal.email = document.getElementById('email').value;
+            state.personal.phone = document.getElementById('phone').value;
+            state.personal.location = document.getElementById('location').value;
+            state.personal.summary = document.getElementById('summary').value;
+            state.skills = document.getElementById('skills').value;
+
+            renderPreview();
+        }
+
+        function updateArrayItem(type, id, field, value) {
+            const list = type === 'exp' ? state.experience : state.education;
+            const item = list.find(i => i.id === id);
+            if (item) {
+                item[field] = value;
+                renderPreview();
+            }
+        }
+
+        function addExperience() {
+            const newId = Date.now();
+            state.experience.push({ id: newId, role: '', company: '', date: '', desc: '' });
+            renderDynamicLists();
+            renderPreview();
+        }
+
+        function removeExperience(id) {
+            state.experience = state.experience.filter(i => i.id !== id);
+            renderDynamicLists();
+            renderPreview();
+        }
+
+        function addEducation() {
+            const newId = Date.now();
+            state.education.push({ id: newId, degree: '', school: '', date: '', desc: '' });
+            renderDynamicLists();
+            renderPreview();
+        }
+
+        function removeEducation(id) {
+            state.education = state.education.filter(i => i.id !== id);
+            renderDynamicLists();
+            renderPreview();
+        }
+
+        // --- Form Rendering (Dynamic Lists) ---
+        function renderDynamicLists() {
+            const expContainer = document.getElementById('experienceList');
+            expContainer.innerHTML = '';
+            state.experience.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'dynamic-item';
+                el.innerHTML = `
+                    <button class="btn-remove" onclick="removeExperience(${item.id})">&times;</button>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <input type="text" value="${item.role}" oninput="updateArrayItem('exp', ${item.id}, 'role', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" value="${item.company}" oninput="updateArrayItem('exp', ${item.id}, 'company', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" value="${item.date}" oninput="updateArrayItem('exp', ${item.id}, 'date', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea oninput="updateArrayItem('exp', ${item.id}, 'desc', this.value)">${item.desc}</textarea>
+                    </div>
+                `;
+                expContainer.appendChild(el);
+            });
+
+            const eduContainer = document.getElementById('educationList');
+            eduContainer.innerHTML = '';
+            state.education.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'dynamic-item';
+                el.innerHTML = `
+                    <button class="btn-remove" onclick="removeEducation(${item.id})">&times;</button>
+                    <div class="form-group">
+                        <label>Degree</label>
+                        <input type="text" value="${item.degree}" oninput="updateArrayItem('edu', ${item.id}, 'degree', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>School</label>
+                        <input type="text" value="${item.school}" oninput="updateArrayItem('edu', ${item.id}, 'school', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" value="${item.date}" oninput="updateArrayItem('edu', ${item.id}, 'date', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea oninput="updateArrayItem('edu', ${item.id}, 'desc', this.value)">${item.desc}</textarea>
+                    </div>
+                `;
+                eduContainer.appendChild(el);
+            });
+        }
+
+        // --- Preview Rendering Engines ---
+
+        const icons = {
+            phone: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`,
+            mail: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`,
+            pin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`,
+            check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`
+        };
+
+        function getSkillsHTML() {
+            const skillList = state.skills.split(',').map(s => s.trim()).filter(s => s);
+            
+            if (currentTemplate === 'creative') {
+                return `<div class="tags">${skillList.map(s => `<span class="tag">${s}</span>`).join('')}</div>`;
+            } else if (currentTemplate === 'modern') {
+                return `<ul style="list-style:none; padding:0;">${skillList.map(s => `<li style="margin-bottom:0.5rem; display:flex; gap:0.5rem; align-items:center;">${icons.check} ${s}</li>`).join('')}</ul>`;
+            } else {
+                // Classic
+                return skillList.join(' • ');
+            }
+        }
+
+        function renderPreview() {
+            const container = document.getElementById('cv-preview');
+            
+            // Generate HTML based on Template
+            let html = '';
+
+            if (currentTemplate === 'modern') {
+                html = `
+                <div class="t-modern">
+                    <div class="sidebar">
+                        <div class="name">${state.personal.fullName}</div>
+                        <div class="title">${state.personal.jobTitle}</div>
+                        
+                        <h4>Contact</h4>
+                        <div class="contact-item">${icons.mail} ${state.personal.email}</div>
+                        <div class="contact-item">${icons.phone} ${state.personal.phone}</div>
+                        <div class="contact-item">${icons.pin} ${state.personal.location}</div>
+
+                        <h4>Skills</h4>
+                        ${getSkillsHTML()}
+                    </div>
+                    <div class="main">
+                        <div class="main-header">
+                            <div class="name" style="color:#2d3748; font-size:1.5rem;">${state.personal.fullName}</div>
+                            <div style="font-style:italic; color:#718096;">${state.personal.jobTitle}</div>
+                        </div>
+                        
+                        <h2>Profile</h2>
+                        <p style="line-height:1.6; color:#4a5568;">${state.personal.summary}</p>
+
+                        <h2>Experience</h2>
+                        ${state.experience.map(job => `
+                            <div class="job-item">
+                                <div class="job-title">${job.role}</div>
+                                <div class="job-company">${job.company}</div>
+                                <div class="job-date">${job.date}</div>
+                                <p style="font-size:0.95rem; line-height:1.5; color:#4a5568;">${job.desc}</p>
+                            </div>
+                        `).join('')}
+
+                        <h2>Education</h2>
+                        ${state.education.map(edu => `
+                            <div class="edu-item">
+                                <div class="job-title">${edu.degree}</div>
+                                <div class="job-company">${edu.school}</div>
+                                <div class="job-date">${edu.date}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            } 
+            else if (currentTemplate === 'classic') {
+                html = `
+                <div class="t-classic">
+                    <div class="header">
+                        <div class="name">${state.personal.fullName}</div>
+                        <div class="contact-line">
+                            <span>${state.personal.email}</span> | 
+                            <span>${state.personal.phone}</span> | 
+                            <span>${state.personal.location}</span>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h2>Professional Summary</h2>
+                        <p>${state.personal.summary}</p>
+                    </div>
+
+                    <div class="section">
+                        <h2>Experience</h2>
+                        ${state.experience.map(job => `
+                            <div class="item">
+                                <div class="item-header">
+                                    <span>${job.role}</span>
+                                    <span>${job.date}</span>
+                                </div>
+                                <div class="sub-header">${job.company}</div>
+                                <p>${job.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="section">
+                        <h2>Education</h2>
+                        ${state.education.map(edu => `
+                            <div class="item">
+                                <div class="item-header">
+                                    <span>${edu.school}</span>
+                                    <span>${edu.date}</span>
+                                </div>
+                                <div class="sub-header">${edu.degree}</div>
+                                <p>${edu.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="section">
+                        <h2>Skills</h2>
+                        <p><strong>Core Competencies:</strong> ${getSkillsHTML()}</p>
+                    </div>
+                </div>`;
+            }
+            else if (currentTemplate === 'creative') {
+                html = `
+                <div class="t-creative">
+                    <div class="hero">
+                        <div class="name">${state.personal.fullName}</div>
+                        <div class="title">${state.personal.jobTitle}</div>
+                        <div style="margin-top:1.5rem; display:flex; gap:1rem; flex-wrap:wrap;">
+                            <span>${icons.mail} ${state.personal.email}</span>
+                            <span>${icons.phone} ${state.personal.phone}</span>
+                            <span>${icons.pin} ${state.personal.location}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="content">
+                        <div class="grid-2">
+                            <div>
+                                <h2>Profile</h2>
+                                <p style="line-height:1.6;">${state.personal.summary}</p>
+                            </div>
+                            <div>
+                                <h2>Skills</h2>
+                                ${getSkillsHTML()}
+                            </div>
+                        </div>
+
+                        <h2>Work History</h2>
+                        ${state.experience.map(job => `
+                            <div class="job-item">
+                                <div class="job-title">${job.role}</div>
+                                <div style="font-size:0.9rem; margin-bottom:0.3rem;">${job.company} | ${job.date}</div>
+                                <p>${job.desc}</p>
+                            </div>
+                        `).join('')}
+
+                        <h2>Education</h2>
+                        ${state.education.map(edu => `
+                            <div class="job-item">
+                                <div class="job-title">${edu.degree}</div>
+                                <div style="font-size:0.9rem;">${edu.school} | ${edu.date}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // --- Utilities ---
+        function printCV() {
+            showToast("Preparing print view...");
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
+
+        function showToast(message) {
+            const x = document.getElementById("toast");
+            x.innerText = message;
+            x.className = "show";
+            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+        }
+    </script>
+</body>
+</html>
